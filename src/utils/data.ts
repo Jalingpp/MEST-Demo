@@ -1,14 +1,17 @@
 import type { NFTItem } from '@/state/types';
 import { PLACEHOLDER_IMG } from './placeholder';
 
+// (image normalization removed to strictly rely on traits.image later)
+
 export function parseCSV(text: string): NFTItem[] {
   // naive CSV parser (comma separated, double quotes supported for fields containing commas)
   const lines = text.split(/\r?\n/).filter(Boolean);
   if (!lines.length) return [];
   const headers = splitCSVLine(lines[0]);
   const idx = (h: string) => headers.findIndex(x => x.trim().toLowerCase() === h);
+  const idxAliases = (aliases: string[]) => headers.findIndex(x => aliases.includes(x.trim().toLowerCase()));
   const idI = idx('id');
-  const imageI = idx('image');
+  const imageI = idxAliases(['image']);
   const contractI = headers.findIndex(h => h.toLowerCase().includes('contract'));
   const tokenI = headers.findIndex(h => h.toLowerCase().includes('token'));
   const proofI = idx('proof');
@@ -83,9 +86,10 @@ export function parseJSON(text: string): NFTItem[] {
         traits.push({ key: String(k), value: String(v) });
       }
       // do NOT include owner/price in traits; they are surfaced separately in UI
+      const rawImg = (traitsObj as any).image ?? PLACEHOLDER_IMG;
       out.push({
         id: pk, // keep full pk unique
-        image: String(traitsObj.image ?? traitsObj.image_url ?? traitsObj.imageurl ?? PLACEHOLDER_IMG),
+        image: String(rawImg),
         contractAddress: contractAddress || '0x'.padEnd(42, '0'),
         tokenId: tokenId || pk,
         proof: randomProof(),
@@ -111,7 +115,8 @@ function splitPk(pk: string): [string, string] {
 
 function normalizeItem(raw: any, i: number): NFTItem {
   const id = String(raw.id ?? i + 1);
-  const image = String(raw.image ?? PLACEHOLDER_IMG);
+  const traitsObj = raw && typeof raw === 'object' && raw.traits && typeof raw.traits === 'object' ? (raw.traits as Record<string, any>) : {};
+  const image = String((traitsObj as any).image ?? PLACEHOLDER_IMG);
   const contractAddress = String(raw.contractAddress ?? raw.contract ?? '0x'.padEnd(42, '0'));
   const tokenId = String(raw.tokenId ?? raw.token ?? i + 1);
   const proof = String(raw.proof ?? randomProof());

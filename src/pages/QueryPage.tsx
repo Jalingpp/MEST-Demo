@@ -144,7 +144,13 @@ export default function QueryPage() {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)}>
         {selected && (
           <div className="grid cols-2">
-            <img className="thumb" style={{ aspectRatio: '1/1', width: '100%' }} src={selected.image} alt={selected.id} />
+            <img
+              className="thumb"
+              style={{ aspectRatio: '1/1', width: '100%' }}
+              src={selected.image}
+              alt={selected.id}
+              onError={(e) => { (e.currentTarget as HTMLImageElement).src = PLACEHOLDER_IMG; }}
+            />
             <div className="card" style={{ background: 'transparent' }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <div className="card-title">详细信息</div>
@@ -230,8 +236,8 @@ function toItemFromBackend(pk: string, obj: any): NFTItem {
   const owner = obj && obj.owner != null ? String(obj.owner) : undefined;
   const price = obj && obj.price != null ? String(obj.price) : undefined;
   const name = (traitsObj as any).name ? String((traitsObj as any).name) : (obj && obj.name ? String(obj.name) : undefined);
-  // Keep image for display (prefer traits.image then object.image)
-  const image = String((traitsObj as any).image ?? (traitsObj as any).image_url ?? (traitsObj as any).imageurl ?? obj?.image ?? '');
+  // Display image: if local-random enabled, pick from /images; otherwise use traits.image
+  const image = String((traitsObj as any).image ?? '');
   return {
     id: pk,
     image: image || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGP4DwQACfsD/ciwJmQAAAAASUVORK5CYII=',
@@ -299,3 +305,6 @@ function formatETH(wei: string): string {
     return wei; // fallback raw
   }
 }
+
+// Normalize image URL for browser rendering, and route certain hosts via backend proxy
+// (normalizeImageUrl removed)
